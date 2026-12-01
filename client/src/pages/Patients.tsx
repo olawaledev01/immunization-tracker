@@ -1,11 +1,12 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronRight, Search, UserPlus, Users } from 'lucide-react';
+import { ChevronRight, Download, Search, UserPlus, Users } from 'lucide-react';
 import { api } from '../api';
 import { useAsync } from '../lib/useAsync';
 import { formatAge, formatDate, formatRelative, initials } from '../lib/format';
 import { Avatar, EmptyState, ErrorState, Loading, Meter, PageHeader, StatusBadge, UpToDateBadge } from '../components/ui';
 import { PatientFormModal } from '../components/PatientFormModal';
+import { downloadCsv } from '../lib/download';
 import { daysBetween, todayIso } from '../../../shared/dates';
 import type { PatientListItem } from '../../../shared/types';
 
@@ -47,9 +48,14 @@ export function Patients() {
         title="Patients"
         subtitle="Every registered child and where they are in their schedule"
         actions={
-          <button className="btn-primary" onClick={() => setCreating(true)}>
-            <UserPlus className="size-4" aria-hidden /> Register patient
-          </button>
+          <>
+            <button className="btn-secondary" onClick={() => exportPatients(rows, today)} disabled={rows.length === 0} title="Exports the patients currently shown">
+              <Download className="size-4" aria-hidden /> Export CSV
+            </button>
+            <button className="btn-primary" onClick={() => setCreating(true)}>
+              <UserPlus className="size-4" aria-hidden /> Register patient
+            </button>
+          </>
         }
       />
 
@@ -189,5 +195,28 @@ export function Patients() {
         }}
       />
     </>
+  );
+}
+
+function exportPatients(rows: readonly PatientListItem[], today: string) {
+  downloadCsv(
+    'patients',
+    ['First name', 'Last name', 'Sex', 'Date of birth', 'Age', 'Guardian', 'Phone', 'Address', 'Doses given', 'Overdue doses', 'Coverage %', 'Up to date', 'Next dose', 'Next due date'],
+    rows.map((p) => [
+      p.firstName,
+      p.lastName,
+      p.sex,
+      p.dob,
+      formatAge(p.dob, today),
+      p.guardianName,
+      p.phone,
+      p.address,
+      p.summary.completed,
+      p.summary.overdue,
+      p.summary.coverage,
+      p.summary.upToDate ? 'Yes' : 'No',
+      p.nextDue?.vaccineName ?? '',
+      p.nextDue?.dueDate ?? '',
+    ]),
   );
 }

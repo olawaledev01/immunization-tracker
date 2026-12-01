@@ -7,6 +7,7 @@ A full-stack **TypeScript** app for tracking childhood immunizations. It registe
 ## Features
 
 - **Dashboard:** registered children, overall coverage, overdue doses and doses given this month. It has a follow-up worklist (overdue / due in 14 days) with tap-to-call phone numbers and one-click dose recording, plus a **coverage-by-vaccine chart** against the 90% WHO target, with a table view.
+- **Reminders & export:** compose an SMS reminder for a guardian (copy it, or open it in the phone's SMS app) and export the worklist or patient list as CSV for Excel, with formula-injection protection.
 - **Patients:** search by name, guardian or phone. Filter by *behind* or *up to date*, sort by name, age or coverage, and see each child's next dose and a coverage meter.
 - **Patient record:** profile, a progress bar for the whole schedule, and the schedule grouped by visit (birth, 6, 10 and 14 weeks, 6, 9 and 15 months). Record, edit or remove doses with batch/lot number, health worker and AEFI notes. **Print** the immunization card.
 - **Vaccine schedule:** a reference page listing the schedule the app uses.
