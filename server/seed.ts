@@ -1,12 +1,13 @@
-﻿// Resets the database and fills it with realistic sample data.
+// Resets the database and fills it with realistic sample data.
 // Run: npm run seed
 import { rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { Repository } from './db';
-import { VACCINES } from '../shared/vaccines';
+import { MILESTONES } from '../shared/vaccines';
+import { buildSchedule, validateDoseTiming } from '../shared/schedule';
 import { addDays, todayIso } from '../shared/dates';
-import type { PatientInput } from '../shared/types';
+import type { Dose, PatientInput } from '../shared/types';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dbFile = process.env.DB_FILE ?? join(root, 'data', 'immunization.db');
@@ -16,7 +17,7 @@ const repo = new Repository(dbFile);
 const today = todayIso();
 
 // Small deterministic random generator, so every seed run gives the same data.
-let state = 2024;
+let state = 42;
 const rand = () => ((state = (state * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
 const pick = <T>(xs: readonly T[]): T => xs[Math.floor(rand() * xs.length)]!;
 
@@ -52,29 +53,30 @@ repo.transaction(() => {
     const patient = repo.createPatient(input, new Date(`${input.dob}T09:00:00Z`).toISOString());
 
     const adherence = pick(ADHERENCE);
-    let droppedOut = false;
-    let lastMilestone = '';
-    let delay = 0;
-    for (const vaccine of VACCINES) {
-      const due = addDays(patient.dob, vaccine.ageDays);
-      if (due > today) break;
-      // Each milestone is one clinic visit. A family that misses a visit stops coming.
-      if (vaccine.milestone !== lastMilestone) {
-        lastMilestone = vaccine.milestone;
-        if (rand() > adherence) droppedOut = true;
-        delay = Math.floor(rand() * rand() * 12); // most on time, some a little late
+    const doses: Dose[] = [];
+    // Each milestone is one clinic visit. A family that misses a visit stops coming.
+    for (const milestone of MILESTONES) {
+      if (rand() > adherence) break;
+      const items = buildSchedule(patient, doses, today).filter((s) => s.vaccine.milestone === milestone);
+      if (items.length === 0) continue;
+      // The visit happens once every dose at this milestone is due (catch-up can push some back).
+      const due = items.map((s) => s.dueDate).sort().at(-1)!;
+      const visit = addDays(due, Math.floor(rand() * rand() * 12)); // most on time, some a little late
+      if (visit > today) break;
+      for (const item of items) {
+        // Occasionally one vaccine is out of stock on the day.
+        if (milestone !== 'Birth' && rand() < 0.04) continue;
+        if (validateDoseTiming(patient, doses, item.vaccine.id, visit)) continue;
+        doses.push(
+          repo.upsertDose(patient.id, {
+            vaccineId: item.vaccine.id,
+            dateGiven: visit,
+            batchNumber: `${item.vaccine.id.toUpperCase()}-${String(Math.floor(rand() * 9000) + 1000)}`,
+            administeredBy: pick(NURSES),
+            notes: '',
+          }),
+        );
       }
-      if (droppedOut) continue;
-      // Occasionally one vaccine is out of stock on the day.
-      if (vaccine.milestone !== 'Birth' && rand() < 0.04) continue;
-      const dateGiven = addDays(due, delay) > today ? today : addDays(due, delay);
-      repo.upsertDose(patient.id, {
-        vaccineId: vaccine.id,
-        dateGiven,
-        batchNumber: `${vaccine.id.toUpperCase()}-${String(Math.floor(rand() * 9000) + 1000)}`,
-        administeredBy: pick(NURSES),
-        notes: '',
-      });
     }
   });
 });

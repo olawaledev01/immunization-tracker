@@ -37,15 +37,28 @@ export interface Vaccine {
   route: 'Oral' | 'Intradermal' | 'Intramuscular' | 'Subcutaneous';
   ageDays: number;
   milestone: Milestone;
+  /** Doses in the same series (e.g. 'penta') must be spaced at least `minIntervalDays` apart. */
+  series: string | null;
+  minIntervalDays: number;
+  /** Oldest age (in days) at which the dose may still be given; null = no limit. */
+  maxAgeDays: number | null;
 }
 
 export type Milestone = 'Birth' | '6 weeks' | '10 weeks' | '14 weeks' | '6 months' | '9 months' | '15 months';
 
-export type DoseStatus = 'completed' | 'overdue' | 'due' | 'upcoming';
+export type DoseStatus = 'completed' | 'overdue' | 'due' | 'upcoming' | 'missed';
 
 export interface ScheduleItem {
   vaccine: Vaccine;
+  /** Date the dose is due by age alone (date of birth + recommended age). */
+  scheduledDate: string;
+  /**
+   * Actual due date. Equal to `scheduledDate` unless an earlier dose in the same
+   * series was late, in which case it is pushed back to respect the minimum interval.
+   */
   dueDate: string;
+  /** Last date the dose may be given (age limit), or null if there is none. */
+  lastDate: string | null;
   daysUntilDue: number;
   status: DoseStatus;
   dose: Dose | null;
@@ -58,6 +71,8 @@ export interface ScheduleSummary {
   overdue: number;
   due: number;
   upcoming: number;
+  /** Doses no longer given because the child is past the age limit. */
+  missed: number;
   total: number;
   /** Completed doses as a percentage of doses that are already due. */
   coverage: number;

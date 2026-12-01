@@ -8,6 +8,7 @@ A full-stack **TypeScript** app for tracking childhood immunizations. It registe
 
 - **Dashboard:** registered children, overall coverage, overdue doses and doses given this month. It has a follow-up worklist (overdue / due in 14 days) with tap-to-call phone numbers and one-click dose recording, plus a **coverage-by-vaccine chart** against the 90% WHO target, with a table view.
 - **Patients:** search by name, guardian or phone. Filter by *behind* or *up to date*, sort by name, age or coverage, and see each child's next dose and a coverage meter.
+- **Catch-up scheduling:** minimum intervals between doses in a series, a grace period and age limits (see below).
 - **Patient record:** profile, a progress bar for the whole schedule, and the schedule grouped by visit (birth, 6, 10 and 14 weeks, 6, 9 and 15 months). Record, edit or remove doses with batch/lot number, health worker and AEFI notes. **Print** the immunization card.
 - **Vaccine schedule:** a reference page listing the schedule the app uses.
 - Validation on both client and server, with per-field error messages. A dose can't be dated in the future or before birth, and a date of birth can't be moved after a recorded dose.
@@ -84,6 +85,13 @@ Each vaccine is due at `date of birth + recommended age`:
 | **Overdue** | The due date has passed and no dose is recorded |
 | **Due soon** | Due today or within the next 14 days |
 | **Upcoming** | Due later |
+| **Missed** | Past the vaccine's age limit (e.g. OPV 0 after 2 weeks), so no longer given |
+
+### Catch-up rules
+
+- Doses in a series (Penta, OPV, PCV, Rota, Measles) must be **at least 28 days apart**. If a dose is given late, the next dose's due date moves back to keep that gap, and the record shows "Catch-up: due …".
+- A dose recorded up to **4 days early** still counts (grace period). Anything earlier is rejected with the earliest valid date.
+- Some vaccines have **age limits**: BCG up to 12 months, OPV 0 and HepB birth dose within 2 weeks, Rotavirus up to 24 months. Past the limit the dose is *missed*: it no longer appears as overdue, but still counts against coverage.
 
 **Coverage** is the share of doses *already due* that have been given. A newborn isn't counted as behind on a dose due at 9 months.
 

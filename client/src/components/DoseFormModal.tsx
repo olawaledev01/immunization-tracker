@@ -5,8 +5,8 @@ import { Field } from './ui';
 import { useToast } from './Toast';
 import { api, ApiRequestError } from '../api';
 import { formatDate } from '../lib/format';
-import { todayIso } from '../../../shared/dates';
-import { VACCINES_BY_ID } from '../../../shared/vaccines';
+import { addDays, todayIso } from '../../../shared/dates';
+import { GRACE_DAYS, VACCINES_BY_ID } from '../../../shared/vaccines';
 import type { Dose, DoseInput } from '../../../shared/types';
 
 const LAST_NURSE_KEY = 'immunitrack:lastAdministeredBy';
@@ -17,6 +17,8 @@ export interface DoseTarget {
   patientDob: string;
   vaccineId: string;
   dueDate: string;
+  /** Age limit for this dose, if any. */
+  lastDate?: string | null;
   existing?: Dose | null;
 }
 
@@ -48,6 +50,9 @@ export function DoseFormModal({
   }, [target]);
 
   const vaccine = target ? VACCINES_BY_ID.get(target.vaccineId) : undefined;
+  // Earliest date the dose counts (due date minus the grace period, never before birth).
+  const earliest = target ? [addDays(target.dueDate, -GRACE_DAYS), target.patientDob].sort().at(-1)! : undefined;
+  const latest = target?.lastDate && target.lastDate < todayIso() ? target.lastDate : todayIso();
 
   const set = (key: keyof DoseInput, value: string) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -102,13 +107,13 @@ export function DoseFormModal({
         </div>
       )}
       <form id="dose-form" onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
-        <Field label="Date given" error={errors.dateGiven}>
+        <Field label="Date given" error={errors.dateGiven} hint={earliest ? `Valid from ${formatDate(earliest)}${latest !== todayIso() ? ` to ${formatDate(latest)}` : ''}` : undefined}>
           <input
             className="input"
             type="date"
             value={form.dateGiven}
-            min={target?.patientDob}
-            max={todayIso()}
+            min={earliest}
+            max={latest}
             onChange={(e) => set('dateGiven', e.target.value)}
             aria-invalid={errors.dateGiven ? true : undefined}
           />

@@ -1,5 +1,11 @@
-import { MILESTONES, VACCINES } from '../../../shared/vaccines';
+import { GRACE_DAYS, MILESTONES, VACCINES } from '../../../shared/vaccines';
 import { PageHeader } from '../components/ui';
+
+function formatAgeLimit(days: number): string {
+  if (days % 365 === 0) return `${days / 365} ${days === 365 ? 'year' : 'years'}`;
+  if (days % 7 === 0) return `${days / 7} weeks`;
+  return `${days} days`;
+}
 
 export function Schedule() {
   return (
@@ -23,6 +29,16 @@ export function Schedule() {
                     <div>
                       <p className="text-sm font-medium text-ink">{v.name}</p>
                       <p className="text-xs text-ink-3">{v.disease}</p>
+                      {(v.maxAgeDays !== null || (v.series && v.milestone !== 'Birth')) && (
+                        <p className="mt-0.5 text-xs text-ink-3">
+                          {[
+                            v.series && v.milestone !== 'Birth' && `≥ ${v.minIntervalDays} days after previous dose`,
+                            v.maxAgeDays !== null && `not given after ${formatAgeLimit(v.maxAgeDays)}`,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                      )}
                     </div>
                     <span className="shrink-0 rounded-md bg-surface-2 px-2 py-0.5 text-xs text-ink-2">{v.route}</span>
                   </li>
@@ -33,6 +49,9 @@ export function Schedule() {
         })}
       </div>
       <p className="mt-6 text-xs text-ink-3">
+        Catch-up rules: doses in a series are spaced at least 4 weeks apart, so a late dose moves the next one back. Doses
+        given up to {GRACE_DAYS} days early still count. Past a vaccine's age limit it is marked missed instead of overdue.
+        <br />
         Based on the WHO Expanded Programme on Immunization. National schedules differ, so update <code>shared/vaccines.ts</code> to match yours.
       </p>
     </>

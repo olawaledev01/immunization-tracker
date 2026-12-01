@@ -64,7 +64,8 @@ test('full patient and dose lifecycle', async () => {
   assert.equal(bcgItem.status, 'completed');
   assert.equal(bcgItem.daysLate, 2);
   assert.equal(detail.body.summary.completed, 1);
-  assert.equal(detail.body.summary.overdue, 6); // OPV0, HepB0 + four 6-week doses (due 2026-02-12)
+  assert.equal(detail.body.summary.overdue, 4); // four 6-week doses (due 2026-02-12)
+  assert.equal(detail.body.summary.missed, 2); // OPV0 and HepB0 are past their 2-week age limit
 
   // Can't move DOB after a recorded dose
   const badEdit = await call('PUT', `/patients/${id}`, { ...ada, dob: '2026-01-05' });
@@ -72,13 +73,19 @@ test('full patient and dose lifecycle', async () => {
 
   const list = await call<PatientListItem[]>('GET', '/patients?q=eze');
   assert.equal(list.body.length, 1);
-  assert.equal(list.body[0]!.nextDue?.vaccineName, 'OPV 0');
+  assert.equal(list.body[0]!.nextDue?.vaccineName, 'Penta 1');
 
   const dash = await call<DashboardData>('GET', '/dashboard');
   assert.equal(dash.body.totals.patients, 1);
-  assert.equal(dash.body.totals.overdueDoses, 6);
+  assert.equal(dash.body.totals.overdueDoses, 4);
   assert.equal(dash.body.coverageByVaccine.find((c) => c.vaccineId === 'bcg')!.coverage, 100);
   assert.equal(dash.body.worklist[0]!.status, 'overdue');
+
+  // Catch-up interval is enforced by the API
+  assert.equal((await call('POST', `/patients/${id}/doses`, { vaccineId: 'penta1', dateGiven: '2026-02-15' })).status, 201);
+  const tooSoon = await call<{ fieldErrors: Record<string, string> }>('POST', `/patients/${id}/doses`, { vaccineId: 'penta2', dateGiven: '2026-02-28' });
+  assert.equal(tooSoon.status, 400);
+  assert.match(tooSoon.body.fieldErrors.dateGiven!, /at least 28 days after Penta 1/);
 
   assert.equal((await call('DELETE', `/patients/${id}/doses/${bcg.body.id}`)).status, 204);
   assert.equal((await call('DELETE', `/patients/${id}/doses/${bcg.body.id}`)).status, 404);
