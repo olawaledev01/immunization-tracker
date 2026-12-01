@@ -8,6 +8,7 @@ import { Dashboard } from './pages/Dashboard';
 import { Patients } from './pages/Patients';
 import { PatientDetail } from './pages/PatientDetail';
 import { Schedule } from './pages/Schedule';
+import { Reports } from './pages/Reports';
 
 function NotFound() {
   return (
@@ -28,6 +29,7 @@ const router = createBrowserRouter([
       { path: '/', element: <Dashboard /> },
       { path: '/patients', element: <Patients /> },
       { path: '/patients/:id', element: <PatientDetail /> },
+      { path: '/reports', element: <Reports /> },
       { path: '/schedule', element: <Schedule /> },
       { path: '*', element: <NotFound /> },
     ],
