@@ -53,6 +53,7 @@ export function PatientDetail() {
       patientDob: p.dob,
       vaccineId: item.vaccine.id,
       dueDate: item.dueDate,
+      lastDate: item.lastDate,
       existing: item.dose,
     });
 
@@ -244,6 +245,7 @@ function SummaryStrip({ p }: { p: Detail }) {
     { key: 'overdue', label: 'Overdue', value: s.overdue, color: 'bg-critical' },
     { key: 'due', label: 'Due soon', value: s.due, color: 'bg-warning' },
     { key: 'upcoming', label: 'Upcoming', value: s.upcoming, color: 'bg-track' },
+    { key: 'missed', label: 'Missed (past age limit)', value: s.missed, color: 'bg-ink-3' },
   ];
   return (
     <section className="card mt-4 p-5" aria-label="Schedule progress">
@@ -263,7 +265,9 @@ function SummaryStrip({ p }: { p: Detail }) {
           ))}
       </div>
       <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-2">
-        {parts.map((x) => (
+        {parts
+          .filter((x) => x.key !== 'missed' || x.value > 0)
+          .map((x) => (
           <li key={x.key} className="inline-flex items-center gap-1.5">
             <span className={`size-2.5 rounded-sm ${x.color}`} aria-hidden />
             {x.label} <span className="font-medium text-ink tabular-nums">{x.value}</span>
@@ -287,8 +291,8 @@ function MilestoneGroup({
 }) {
   const first = items[0]!;
   const allDone = items.every((i) => i.status === 'completed');
-  const worst: DoseStatus = (['overdue', 'due', 'upcoming', 'completed'] as const).find((st) => items.some((i) => i.status === st)) ?? 'upcoming';
-  const dot = { completed: 'bg-good', overdue: 'bg-critical', due: 'bg-warning', upcoming: 'bg-line-strong' }[worst];
+  const worst: DoseStatus = (['overdue', 'due', 'upcoming', 'missed', 'completed'] as const).find((st) => items.some((i) => i.status === st)) ?? 'upcoming';
+  const dot = { completed: 'bg-good', overdue: 'bg-critical', due: 'bg-warning', upcoming: 'bg-line-strong', missed: 'bg-ink-3' }[worst];
 
   return (
     <li className="card overflow-hidden">
@@ -296,7 +300,7 @@ function MilestoneGroup({
         <div className="flex items-center gap-2.5">
           <span className={`size-2.5 rounded-full ${dot}`} aria-hidden />
           <h3 className="font-semibold text-ink">{milestone === 'Birth' ? 'At birth' : `${milestone}`}</h3>
-          <span className="text-sm text-ink-3">· {formatDate(first.dueDate)}</span>
+          <span className="text-sm text-ink-3">· {formatDate(first.scheduledDate)}</span>
         </div>
         <span className="text-xs text-ink-2">
           {allDone ? 'All given' : `${items.filter((i) => i.status === 'completed').length} of ${items.length} given`}
@@ -322,8 +326,20 @@ function MilestoneGroup({
                     {[item.dose.batchNumber && `Lot ${item.dose.batchNumber}`, item.dose.administeredBy].filter(Boolean).join(' · ') || 'No details'}
                   </p>
                 </>
+              ) : item.status === 'missed' ? (
+                <>
+                  <p className="text-ink-2">Not given</p>
+                  <p className="text-xs text-ink-3">Past age limit ({formatDate(item.lastDate!)})</p>
+                </>
               ) : (
-                <p className={item.status === 'overdue' ? 'font-medium text-critical-ink' : 'text-ink-2'}>{formatRelative(item.daysUntilDue)}</p>
+                <>
+                  <p className={item.status === 'overdue' ? 'font-medium text-critical-ink' : 'text-ink-2'}>{formatRelative(item.daysUntilDue)}</p>
+                  {item.dueDate !== item.scheduledDate && (
+                    <p className="text-xs text-ink-3" title="Moved back to keep the minimum gap after the previous dose in this series">
+                      Catch-up: due {formatDate(item.dueDate)}
+                    </p>
+                  )}
+                </>
               )}
             </div>
             <div className="w-24">
@@ -340,7 +356,7 @@ function MilestoneGroup({
                   </button>
                 </>
               ) : (
-                <button className={item.status === 'upcoming' ? 'btn-secondary btn-sm' : 'btn-primary btn-sm'} onClick={() => onRecord(item)}>
+                <button className={item.status === 'upcoming' || item.status === 'missed' ? 'btn-secondary btn-sm' : 'btn-primary btn-sm'} onClick={() => onRecord(item)}>
                   <Syringe className="size-3.5" aria-hidden /> Record
                 </button>
               )}

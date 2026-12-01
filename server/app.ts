@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Repository } from './db';
 import { doseSchema, fieldErrors, patientSchema } from './validation';
-import { buildSchedule, summarize } from '../shared/schedule';
+import { buildSchedule, summarize, validateDoseTiming } from '../shared/schedule';
 import { daysBetween, todayIso } from '../shared/dates';
 import { VACCINES } from '../shared/vaccines';
 import type {
@@ -65,7 +65,10 @@ export function createApp(repo: Repository, options: AppOptions = {}) {
       .filter((p) => !q || [p.firstName, p.lastName, p.guardianName, p.phone].join(' ').toLowerCase().includes(q))
       .map((p) => {
         const schedule = buildSchedule(p, dosesByPatient.get(p.id) ?? [], now);
-        const next = schedule.find((s) => s.status !== 'completed');
+        // Soonest dose still to give. Catch-up can reorder due dates, so sort rather than take the first.
+        const next = schedule
+          .filter((s) => s.status !== 'completed' && s.status !== 'missed')
+          .sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
         return {
           ...p,
           summary: summarize(schedule),
@@ -120,6 +123,8 @@ export function createApp(repo: Repository, options: AppOptions = {}) {
     const { dateGiven } = parsed.data;
     if (dateGiven > today()) return sendError(res, 400, { error: 'Please fix the highlighted fields', fieldErrors: { dateGiven: 'Date given cannot be in the future' } });
     if (dateGiven < patient.dob) return sendError(res, 400, { error: 'Please fix the highlighted fields', fieldErrors: { dateGiven: 'Date given cannot be before date of birth' } });
+    const timingError = validateDoseTiming(patient, repo.listDoses(patient.id), parsed.data.vaccineId, dateGiven);
+    if (timingError) return sendError(res, 400, { error: 'Please fix the highlighted fields', fieldErrors: { dateGiven: timingError } });
     res.status(201).json(repo.upsertDose(patient.id, parsed.data));
   });
 
@@ -155,7 +160,7 @@ export function createApp(repo: Repository, options: AppOptions = {}) {
       dosesThisMonth += doses.filter((d) => d.dateGiven >= monthStart && d.dateGiven <= now).length;
 
       for (const item of schedule) {
-        const isDue = item.daysUntilDue <= 0;
+        const isDue = item.daysUntilDue <= 0 || item.status === 'missed';
         const c = coverage.get(item.vaccine.id)!;
         if (isDue) {
           c.eligible++;
