@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { AlertCircle, CheckCircle2, Clock, CalendarClock, Loader2, type LucideIcon } from 'lucide-react';
+import { AlertCircle, Ban, CheckCircle2, Clock, CalendarClock, Loader2, type LucideIcon } from 'lucide-react';
 import type { DoseStatus } from '../../../shared/types';
 
 // ---------- status ----------
@@ -9,6 +9,7 @@ const STATUS: Record<DoseStatus, { label: string; icon: LucideIcon; className: s
   overdue: { label: 'Overdue', icon: AlertCircle, className: 'bg-critical-soft text-critical-ink', iconClass: 'text-critical' },
   due: { label: 'Due soon', icon: Clock, className: 'bg-warning-soft text-warning-ink', iconClass: 'text-warning' },
   upcoming: { label: 'Upcoming', icon: CalendarClock, className: 'bg-neutral-soft text-ink-2', iconClass: 'text-neutral' },
+  missed: { label: 'Missed', icon: Ban, className: 'bg-neutral-soft text-ink-2 line-through decoration-ink-3/60', iconClass: 'text-ink-3' },
 };
 
 /** Status always shows an icon and a label, so it never relies on color alone. */
