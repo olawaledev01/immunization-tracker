@@ -128,3 +128,26 @@ export interface ApiError {
   error: string;
   fieldErrors?: Record<string, string>;
 }
+
+export interface MonthlyReportRow {
+  /** Calendar month, YYYY-MM. */
+  month: string;
+  dosesGiven: number;
+  /** Doses given within ON_TIME_DAYS of their due date. */
+  onTime: number;
+  /** onTime / dosesGiven as a percentage, or null when no doses were given. */
+  onTimeRate: number | null;
+  registrations: number;
+}
+
+export interface ReportData {
+  months: MonthlyReportRow[];
+  totals: {
+    dosesGiven: number;
+    onTimeRate: number | null;
+    /** Median days between due date and date given, over doses in the range. */
+    medianDelayDays: number | null;
+    registrations: number;
+  };
+  onTimeDays: number;
+}

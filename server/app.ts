@@ -6,6 +6,7 @@ import { doseSchema, fieldErrors, patientSchema } from './validation';
 import { buildSchedule, summarize, validateDoseTiming } from '../shared/schedule';
 import { daysBetween, todayIso } from '../shared/dates';
 import { VACCINES } from '../shared/vaccines';
+import { buildReport } from '../shared/report';
 import type {
   ApiError,
   DashboardData,
@@ -213,6 +214,14 @@ export function createApp(repo: Repository, options: AppOptions = {}) {
       worklist,
     };
     res.json(body);
+  });
+
+  // ---------- reports ----------
+
+  app.get('/api/reports', (req, res) => {
+    const months = Number(req.query.months ?? 12);
+    if (![6, 12, 24].includes(months)) return sendError(res, 400, { error: 'months must be 6, 12 or 24' });
+    res.json(buildReport(repo.listPatients(), groupDoses(), today(), months));
   });
 
   app.use('/api', (_req, res) => sendError(res, 404, { error: 'Not found' }));

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { CalendarRange, LayoutDashboard, Menu, Syringe, Users, X } from 'lucide-react';
+import { CalendarRange, LayoutDashboard, LineChart, Menu, Syringe, Users, X } from 'lucide-react';
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/patients', label: 'Patients', icon: Users, end: false },
+  { to: '/reports', label: 'Reports', icon: LineChart, end: false },
   { to: '/schedule', label: 'Vaccine schedule', icon: CalendarRange, end: false },
 ];
 

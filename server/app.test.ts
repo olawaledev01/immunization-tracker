@@ -98,3 +98,11 @@ test('unknown API routes and bad JSON return JSON errors', async () => {
   const res = await fetch(`${base}/patients`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{bad' });
   assert.equal(res.status, 400);
 });
+
+test('reports endpoint validates the range and returns monthly rows', async () => {
+  assert.equal((await call('GET', '/reports?months=7')).status, 400);
+  const res = await call<{ months: { month: string }[] }>('GET', '/reports?months=6');
+  assert.equal(res.status, 200);
+  assert.equal(res.body.months.length, 6);
+  assert.equal(res.body.months.at(-1)!.month, '2026-03');
+});

@@ -7,6 +7,7 @@ import type {
   PatientDetail,
   PatientInput,
   PatientListItem,
+  ReportData,
 } from '../../shared/types';
 
 export class ApiRequestError extends Error {
@@ -41,6 +42,7 @@ const enc = encodeURIComponent;
 
 export const api = {
   dashboard: () => request<DashboardData>('GET', '/dashboard'),
+  report: (months: number) => request<ReportData>('GET', `/reports?months=${months}`),
   listPatients: (q = '') => request<PatientListItem[]>('GET', `/patients?q=${enc(q)}`),
   getPatient: (id: string) => request<PatientDetail>('GET', `/patients/${enc(id)}`),
   createPatient: (input: PatientInput) => request<Patient>('POST', '/patients', input),

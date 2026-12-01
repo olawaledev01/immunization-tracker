@@ -13,6 +13,7 @@ A full-stack **TypeScript** app for tracking childhood immunizations. It registe
 - **Patients:** search by name, guardian or phone. Filter by *behind* or *up to date*, sort by name, age or coverage, and see each child's next dose and a coverage meter.
 - **Catch-up scheduling:** minimum intervals between doses in a series, a grace period and age limits (see below).
 - **Patient record:** profile, a progress bar for the whole schedule, and the schedule grouped by visit (birth, 6, 10 and 14 weeks, 6, 9 and 15 months). Record, edit or remove doses with batch/lot number, health worker and AEFI notes. **Print** the immunization card.
+- **Reports:** doses given per month and on-time rate (within 7 days of due), with median delay and new registrations, over the last 6, 12 or 24 months. Each chart has hover details and a table view.
 - **Vaccine schedule:** a reference page listing the schedule the app uses.
 - Validation on both client and server, with per-field error messages. A dose can't be dated in the future or before birth, and a date of birth can't be moved after a recorded dose.
 - Accessible: status always uses an icon plus a label, never color alone. Dialogs are keyboard-friendly, the layout is responsive, and light and dark themes follow the OS.
@@ -57,7 +58,7 @@ client/
   src/
     main.tsx            Router setup
     api.ts              Typed API client
-    pages/              Dashboard, Patients, PatientDetail, Schedule
+    pages/              Dashboard, Patients, PatientDetail, Reports, Schedule
     components/         Layout, modals, forms, chart, UI primitives
     lib/                Formatting helpers, useAsync hook
 ```
@@ -75,6 +76,7 @@ client/
 | POST | `/api/patients/:id/doses` | Record a dose (replaces an existing record for the same vaccine) |
 | DELETE | `/api/patients/:id/doses/:doseId` | Remove a dose record |
 | GET | `/api/dashboard` | Totals, coverage per vaccine, follow-up worklist |
+| GET | `/api/reports?months=12` | Monthly doses given, on-time rate and registrations (6, 12 or 24 months) |
 
 Validation errors return `400` with `{ error, fieldErrors: { field: message } }`.
 
