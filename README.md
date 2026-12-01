@@ -1,5 +1,7 @@
 # ImmuniTrack: Immunization Tracker
 
+[![CI](https://github.com/olawaledev01/immunization-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/olawaledev01/immunization-tracker/actions/workflows/ci.yml)
+
 A full-stack **TypeScript** app for tracking childhood immunizations. It registers children, calculates every vaccine's due date from the date of birth, records doses, and shows which children are behind and need follow-up.
 
 **Stack:** React 19 + Vite + Tailwind CSS v4 (client) · Express 5 + Zod (API) · SQLite via Node's built-in `node:sqlite` · shared TypeScript types and domain logic used by both sides.
